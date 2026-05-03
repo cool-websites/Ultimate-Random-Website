@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ultimate Random Generator</title>
+
+<style>
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: white;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  canvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    padding: 40px 20px;
+  }
+
+  h1 {
+    font-size: 3rem;
+    animation: fadeIn 1s ease-in-out;
+  }
+
+  .glass {
+    background: rgba(255,255,255,0.1);
+    backdrop-filter: blur(12px);
+    border-radius: 20px;
+    padding: 25px;
+    display: inline-block;
+    box-shadow: 0 0 30px rgba(0,0,0,0.3);
+    animation: float 4s ease-in-out infinite;
+    margin: 10px;
+  }
+
+  .footer {
+    margin-top: 40px;
+    padding: 20px;
+    font-size: 0.9rem;
+    opacity: 0.7;
+  }
+
+  button {
+    padding: 12px 22px;
+    margin: 10px;
+    font-size: 1rem;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    background: linear-gradient(45deg, #00c6ff, #0072ff);
+    color: white;
+    transition: 0.3s;
+  }
+
+  button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 20px #00c6ff;
+  }
+
+  #output {
+    margin-top: 20px;
+    font-size: 1.2rem;
+    min-height: 40px;
+  }
+
+  img {
+    margin-top: 15px;
+    width: 200px;
+    border-radius: 15px;
+    animation: fadeIn 0.8s;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes float {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-10px); }
+    100% { transform: translateY(0px); }
+  }
+</style>
+</head>
+
+<body>
+<canvas id="particles"></canvas>
+
+<div class="container">
+  <h1>🎲 Ultimate Random Generator</h1>
+
+  <div class="glass">
+    <button onclick="generateText()">Random Idea</button>
+    <button onclick="generateImage()">Random Image</button>
+    <button onclick="playSound()">Sound FX</button>
+    <button onclick="toggleMusic()">Toggle Music</button>
+
+    <div id="output">Nothing yet...</div>
+    <div id="image"></div>
+  </div>
+
+  <div class="glass">
+    <h2>🎮 Click Game</h2>
+    <p>Score: <span id="score">0</span></p>
+    <button onclick="clickGame()">Click!</button>
+  </div>
+
+  <div class="glass">
+    <h2>💡 Daily Boost</h2>
+    <p id="quote">Stay consistent. Small wins stack up.</p>
+    <button onclick="newQuote()">New Quote</button>
+  </div>
+
+  <div class="glass">
+    <h2>⚡ Reaction Time Game</h2>
+    <p id="reactionText">Wait for green...</p>
+    <button onclick="startReaction()">Start</button>
+  </div>
+
+  <div class="glass">
+    <h2>🎯 Aim Trainer</h2>
+    <p>Hits: <span id="hits">0</span> | Misses: <span id="misses">0</span></p>
+    <div id="aimArea" style="position:relative;width:300px;height:200px;margin:auto;background:rgba(0,0,0,0.3);border-radius:15px;overflow:hidden;cursor:crosshair;"></div>
+    <button onclick="startAimGame()">Start Aim Trainer</button>
+  </div>
+
+  <div class="footer">
+    ⚡ Built for fun • Animated UI • Interactive background
+  </div>
+</div>
+
+<script>
+  const canvas = document.getElementById("particles");
+  const ctx = canvas.getContext("2d");
+
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+
+  let mouse = { x: null, y: null };
+
+  window.addEventListener("mousemove", e => {
+    mouse.x = e.x;
+    mouse.y = e.y;
+  });
+
+  let particles = [];
+
+  for (let i = 0; i < 100; i++) {
+    particles.push({
+      x: Math.random() * canvas.width,
+      y: Math.random() * canvas.height,
+      vx: (Math.random() - 0.5) * 0.7,
+      vy: (Math.random() - 0.5) * 0.7,
+      radius: Math.random() * 2 + 1
+    });
+  }
+
+  function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    for (let i = 0; i < particles.length; i++) {
+      let p = particles[i];
+
+      p.x += p.vx;
+      p.y += p.vy;
+
+      if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
+      if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
+
+      // mouse repulsion
+      let dx = p.x - mouse.x;
+      let dy = p.y - mouse.y;
+      let dist = Math.sqrt(dx * dx + dy * dy);
+      if (dist < 100) {
+        p.x += dx / 10;
+        p.y += dy / 10;
+      }
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(0,200,255,0.7)";
+      ctx.fill();
+
+      // connections
+      for (let j = i; j < particles.length; j++) {
+        let p2 = particles[j];
+        let dx = p.x - p2.x;
+        let dy = p.y - p2.y;
+        let dist = Math.sqrt(dx * dx + dy * dy);
+
+        if (dist < 120) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p2.x, p2.y);
+          ctx.strokeStyle = "rgba(0,200,255," + (1 - dist/120) + ")";
+          ctx.stroke();
+        }
+      }
+    }
+
+    requestAnimationFrame(animateParticles);
+  }
+
+  animateParticles();
+
+  window.addEventListener("resize", () => {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  });
+
+  const items = [
+    "Build a Roblox game 😎",
+    "Start a YouTube channel 🎥",
+    "Make a song 🎵",
+    "Drink water 💧",
+    "Design something cool 🎨",
+    "Go outside 🌳",
+    "Code a mini app 💻"
+  ];
+
+  function generateText() {
+    const random = items[Math.floor(Math.random() * items.length)];
+    document.getElementById("output").innerText = random;
+  }
+
+  function generateImage() {
+    const img = document.getElementById("image");
+    const randomId = Math.floor(Math.random() * 1000);
+    img.innerHTML = `<img src="https://picsum.photos/200?random=${randomId}" />`;
+  }
+
+  function playSound() {
+    new Audio("https://www.soundjay.com/buttons/sounds/button-3.mp3").play();
+  }
+
+  let music;
+  function toggleMusic() {
+    if (!music) {
+      music = new Audio("https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3");
+      music.loop = true;
+      music.play();
+    } else if (music.paused) {
+      music.play();
+    } else {
+      music.pause();
+    }
+  }
+
+  let score = 0;
+  function clickGame() {
+    score++;
+    document.getElementById("score").innerText = score;
+  }
+
+  const quotes = [
+    "Stay consistent.",
+    "Small wins stack up.",
+    "Focus beats talent.",
+    "Discipline = freedom.",
+    "Keep going."
+  ];
+
+  function newQuote() {
+    document.getElementById("quote").innerText = quotes[Math.floor(Math.random()*quotes.length)];
+  }
+
+
+  // REACTION GAME
+  let reactionStart = 0;
+  let reactionTimeout;
+  let waiting = false;
+
+  function startReaction() {
+    const text = document.getElementById("reactionText");
+    text.innerText = "Wait for green...";
+    text.style.color = "white";
+    waiting = true;
+
+    clearTimeout(reactionTimeout);
+
+    reactionTimeout = setTimeout(() => {
+      reactionStart = Date.now();
+      text.innerText = "CLICK NOW!";
+      text.style.color = "lightgreen";
+    }, Math.random() * 3000 + 1000);
+  }
+
+  document.addEventListener("click", (e) => {
+    if (!waiting) return;
+
+    const text = document.getElementById("reactionText");
+
+    if (text.innerText === "CLICK NOW!") {
+      const reactionTime = Date.now() - reactionStart;
+      text.innerText = "Your time: " + reactionTime + " ms";
+      waiting = false;
+    } else if (text.innerText === "Wait for green...") {
+      text.innerText = "Too early!";
+      waiting = false;
+      clearTimeout(reactionTimeout);
+    }
+  });
+
+
+
+  // AIM TRAINER
+  let hits = 0;
+  let misses = 0;
+  let targetActive = false;
+
+  function spawnTarget() {
+    const area = document.getElementById("aimArea");
+    area.innerHTML = "";
+
+    const target = document.createElement("div");
+    target.style.position = "absolute";
+    target.style.width = "30px";
+    target.style.height = "30px";
+    target.style.borderRadius = "50%";
+    target.style.background = "red";
+    target.style.left = Math.random() * 260 + "px";
+    target.style.top = Math.random() * 160 + "px";
+    target.style.boxShadow = "0 0 15px red";
+
+    target.onclick = (e) => {
+      e.stopPropagation();
+      hits++;
+      document.getElementById("hits").innerText = hits;
+      spawnTarget();
+    };
+
+    area.appendChild(target);
+    targetActive = true;
+  }
+
+  function startAimGame() {
+    hits = 0;
+    misses = 0;
+    document.getElementById("hits").innerText = hits;
+    document.getElementById("misses").innerText = misses;
+    spawnTarget();
+  }
+
+  document.getElementById("aimArea").addEventListener("click", () => {
+    if (!targetActive) return;
+    misses++;
+    document.getElementById("misses").innerText = misses;
+  });
+
+</script>
+
+</body>
+</html>
